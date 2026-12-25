@@ -118,7 +118,7 @@ table.plain{min-width:100%}
 #trfull[hidden]{display:none}
 .tr .out[hidden],.tr .msg[hidden]{display:none}
 .tr .ph button{font:inherit;font-size:13px;min-height:34px;padding:4px 10px;border-radius:99px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer;text-align:left}</style>
-<section class="tr" id="tr" aria-label="English and Vietnamese translator"><div class="hd"><b>🗣️ Translate <small style="font-weight:400;color:var(--mute);font-size:11px">v3</small></b><button type="button" class="dir" id="trdir" aria-label="Switch translation direction">English → Tiếng Việt</button></div>
+<section class="tr" id="tr" aria-label="English and Vietnamese translator"><div class="hd"><b>🗣️ Translate <small style="font-weight:400;color:var(--mute);font-size:11px">v4</small></b><button type="button" class="dir" id="trdir" aria-label="Switch translation direction">English → Tiếng Việt</button></div>
 <label for="trin" class="vh" style="position:absolute;left:-9999px">Text to translate</label><textarea id="trin" rows="2" placeholder="Type or tap 🎤 and speak" autocomplete="off"></textarea>
 <div class="bt"><button type="button" class="mic" id="trmic" aria-label="Speak">🎤 Speak</button><button type="button" class="go" id="trgo">Translate</button><button type="button" id="trclr" aria-label="Clear">✕</button></div>
 <div class="out" id="trout" hidden><p id="trres" lang="vi" aria-live="polite"></p><div class="ob"><button type="button" id="trsay">🔊 Play</button><button type="button" id="trcopy">Copy</button><button type="button" id="trbig">Full screen</button><a id="trgt" target="_blank" rel="noopener" style="font-size:13px;color:var(--acc);padding:4px 0;min-height:32px;display:inline-flex;align-items:center">Google Translate ↗</a></div></div>
@@ -245,7 +245,7 @@ document.getElementById("fxreset").onclick=()=>{rate=D;r.value=D.toLocaleString(
 document.querySelectorAll(".fx .q button").forEach(b=>b.onclick=()=>{v.value=fV(+b.dataset.v);fromV()})}</script><script>/*tr*/{const $=id=>document.getElementById(id),inp=$("trin"),dirB=$("trdir"),mic=$("trmic"),go=$("trgo"),out=$("trout"),res=$("trres"),msg=$("trmsg"),full=$("trfull");
 let vi=false;/* false: EN->VI */
 const P=[["Hello","Xin chào"],["Thank you","Cảm ơn"],["How much is this?","Cái này bao nhiêu tiền?"],["Too expensive","Đắt quá"],["Can you lower the price?","Bớt chút được không?"],["Can I try it on?","Tôi mặc thử được không?"],["Do you have a bigger size?","Có cỡ lớn hơn không?"],["Not spicy, please","Không cay nhé"],["No ice, please","Không đá nhé"],["Delicious!","Ngon quá!"],["The bill, please","Tính tiền"],["Can I pay by card?","Tôi trả bằng thẻ được không?"],["Where is the toilet?","Nhà vệ sinh ở đâu?"],["Stop here, please","Dừng ở đây nhé"],["Merry Christmas!","Giáng sinh vui vẻ!"],["I don't understand","Tôi không hiểu"]];
-const ph=$("trph");P.forEach(([e,v])=>{const b=document.createElement("button");b.type="button";b.textContent=e+" · "+v;b.onclick=()=>{unlock();if(vi)setDir(false);inp.value=e;show(v);say(v)};ph.appendChild(b)});
+const ph=$("trph");P.forEach(([e,v])=>{const b=document.createElement("button");b.type="button";b.textContent=e+" · "+v;b.onclick=()=>{unlock();if(vi)setDir(false);inp.value=e;show(v)};ph.appendChild(b)});
 const note=t=>{msg.textContent=t;msg.hidden=!t};
 function setDir(x){vi=x;dirB.textContent=vi?"Tiếng Việt → English":"English → Tiếng Việt";inp.placeholder=vi?"Gõ hoặc nhấn 🎤 để nói":"Type or tap 🎤 and speak";res.lang=vi?"en":"vi";out.hidden=true;note("")}
 dirB.onclick=()=>{const t=res.textContent;setDir(!vi);if(t&&!out.hidden)inp.value=t};
@@ -255,7 +255,7 @@ async function tr(q){const sl=vi?"vi":"en",tl=vi?"en":"vi";
  const r=await fetch("https://api.mymemory.translated.net/get?langpair="+sl+"|"+tl+"&q="+encodeURIComponent(q.slice(0,480)));const j=await r.json();const t=j&&j.responseData&&j.responseData.translatedText;if(!t)throw 0;return t}
 async function run(){endRec();const q=inp.value.trim();if(!q)return;go.disabled=true;go.textContent="Translating…";note("");
  const hit=P.find(([e,v])=>(vi?v:e).toLowerCase()===q.toLowerCase());
- try{const t=hit?(vi?hit[0]:hit[1]):await tr(q);show(t);if(!vi)say(t)}catch(e){show("");note(navigator.onLine===false?"You're offline. Quick phrases below still work.":"Couldn't reach the translator. Try again, or use the quick phrases.")}
+ try{const t=hit?(vi?hit[0]:hit[1]):await tr(q);show(t)}catch(e){show("");note(navigator.onLine===false?"You're offline. Quick phrases below still work.":"Couldn't reach the translator. Try again, or use the quick phrases.")}
  go.disabled=false;go.textContent="Translate"}
 go.onclick=()=>{unlock();run()};inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run()}});
 $("trclr").onclick=()=>{inp.value="";show("");note("");inp.focus()};
@@ -282,7 +282,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 function endRec(){if(!rec)return;const x=rec;rec=null;x.onend=x.onresult=x.onerror=null;try{x.abort()}catch(e){try{x.stop()}catch(e){}}mic.classList.remove("on");mic.textContent="🎤 Speak";if(msg.textContent==="Listening…"||msg.textContent==="Đang nghe…")note("")}
 if(!SR){mic.onclick=()=>{inp.focus();note("Voice input isn't available here. Tap the 🎤 on your keyboard to dictate instead.")}}
 else mic.onclick=()=>{unlock();if(rec){endRec();if(inp.value.trim())run();return}
- stopAudio();idle();rec=new SR();const me=rec;rec.lang=vi?"vi-VN":"en-US";rec.interimResults=true;rec.continuous=false;
+ stopAudio();idle();inp.value="";show("");note("");rec=new SR();const me=rec;rec.lang=vi?"vi-VN":"en-US";rec.interimResults=true;rec.continuous=false;
  rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;inp.value=t};
  rec.onerror=e=>{if(rec!==me)return;endRec();note(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked. Allow it for this page, or use the 🎤 on your keyboard.":e.error==="no-speech"?"Didn't hear anything. Try again.":"")};
  rec.onend=()=>{if(rec!==me)return;endRec();if(inp.value.trim())run()};
