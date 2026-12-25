@@ -253,7 +253,7 @@ function show(t){res.textContent=t;out.hidden=!t}
 async function tr(q){const sl=vi?"vi":"en",tl=vi?"en":"vi";
  try{const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl="+sl+"&tl="+tl+"&q="+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();const t=(j[0]||[]).map(x=>x[0]).join("");if(t)return t;throw 0}catch(e){}
  const r=await fetch("https://api.mymemory.translated.net/get?langpair="+sl+"|"+tl+"&q="+encodeURIComponent(q.slice(0,480)));const j=await r.json();const t=j&&j.responseData&&j.responseData.translatedText;if(!t)throw 0;return t}
-async function run(){const q=inp.value.trim();if(!q)return;go.disabled=true;go.textContent="Translating…";note("");
+async function run(){endRec();const q=inp.value.trim();if(!q)return;go.disabled=true;go.textContent="Translating…";note("");
  const hit=P.find(([e,v])=>(vi?v:e).toLowerCase()===q.toLowerCase());
  try{const t=hit?(vi?hit[0]:hit[1]):await tr(q);show(t);if(!vi)say(t)}catch(e){show("");note(navigator.onLine===false?"You're offline. Quick phrases below still work.":"Couldn't reach the translator. Try again, or use the quick phrases.")}
  go.disabled=false;go.textContent="Translate"}
@@ -261,18 +261,20 @@ go.onclick=run;inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKe
 $("trclr").onclick=()=>{inp.value="";show("");note("");inp.focus()};
 /* voice out */
 const S=window.speechSynthesis;let vv=[];const lv=()=>{try{vv=S.getVoices()}catch(e){}};if(S){lv();S.onvoiceschanged=lv}
-function say(t){if(!S||!t)return;const lang=vi?"en":"vi";const u=new SpeechSynthesisUtterance(t);u.lang=lang==="vi"?"vi-VN":"en-US";u.rate=lang==="vi"?.85:1;
+function say(t){try{say0(t)}catch(e){$("trsay").textContent="🔊 Play"}}
+function say0(t){if(!S||!t)return;const lang=vi?"en":"vi";const u=new SpeechSynthesisUtterance(t);u.lang=lang==="vi"?"vi-VN":"en-US";u.rate=lang==="vi"?.85:1;
  const v=vv.find(x=>x.lang&&x.lang.toLowerCase().replace("_","-").startsWith(lang));if(v)u.voice=v;else if(lang==="vi"&&vv.length)note("No Vietnamese voice on this phone. On iPhone: Settings › Accessibility › Spoken Content › Voices › Vietnamese.");
- S.cancel();S.speak(u)}
-$("trsay").onclick=()=>say(res.textContent);
+ const sb=$("trsay");u.onend=u.onerror=()=>{sb.textContent="🔊 Play"};S.cancel();sb.textContent="⏹ Stop audio";S.speak(u)}
+$("trsay").onclick=()=>{if(S&&(S.speaking||S.pending)){S.cancel();$("trsay").textContent="🔊 Play"}else say(res.textContent)};
 $("trcopy").onclick=async()=>{try{await navigator.clipboard.writeText(res.textContent);note("Copied.")}catch(e){note("Couldn't copy; press and hold the text instead.")}};
 $("trbig").onclick=()=>{full.textContent=res.textContent;full.hidden=false};full.onclick=()=>{full.hidden=true};
 /* voice in */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function endRec(){if(!rec)return;const x=rec;rec=null;x.onend=x.onresult=x.onerror=null;try{x.abort()}catch(e){try{x.stop()}catch(e){}}mic.classList.remove("on");mic.textContent="🎤 Speak";if(msg.textContent==="Listening…"||msg.textContent==="Đang nghe…")note("")}
 if(!SR){mic.onclick=()=>{inp.focus();note("Voice input isn't available here. Tap the 🎤 on your keyboard to dictate instead.")}}
-else mic.onclick=()=>{if(rec){rec.stop();return}
- rec=new SR();rec.lang=vi?"vi-VN":"en-US";rec.interimResults=true;rec.continuous=false;let fin="";
- rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;inp.value=t;if(e.results[e.results.length-1].isFinal)fin=t};
- rec.onerror=e=>{note(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked. Allow it for this page, or use the 🎤 on your keyboard.":"Didn't catch that. Try again.")};
- rec.onend=()=>{mic.classList.remove("on");mic.textContent="🎤 Speak";rec=null;if(inp.value.trim())run()};
+else mic.onclick=()=>{if(rec){endRec();if(inp.value.trim())run();return}
+ if(S)S.cancel();rec=new SR();const me=rec;rec.lang=vi?"vi-VN":"en-US";rec.interimResults=true;rec.continuous=false;
+ rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;inp.value=t};
+ rec.onerror=e=>{if(rec!==me)return;endRec();note(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked. Allow it for this page, or use the 🎤 on your keyboard.":e.error==="no-speech"?"Didn't hear anything. Try again.":"")};
+ rec.onend=()=>{if(rec!==me)return;endRec();if(inp.value.trim())run()};
  try{rec.start();mic.classList.add("on");mic.textContent="■ Stop";note(vi?"Đang nghe…":"Listening…")}catch(e){rec=null;note("Couldn't start the microphone.")}}}</script></body></html>
